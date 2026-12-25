@@ -149,7 +149,7 @@
       </a>
       <a class="btn btn-secundario" href="#que-hace">Ver qué hace</a>
     </div>
-    <p class="version">Versión 1.4.3 «Patagonia te cuida» · Windows y Android · Gratis y de código abierto</p>
+    <p class="version"><span class="js-version">Versión 1.4.3</span> «Patagonia te cuida» · Windows y Android · Gratis y de código abierto</p>
   </div>
 </section>
 
@@ -209,7 +209,7 @@
           <li>Abrilo. Si te pregunta, permití <strong>instalar apps desconocidas</strong> para tu navegador.</li>
           <li>Tocá <strong>Instalar</strong>. Las próximas versiones te avisan solas.</li>
         </ol>
-        <a class="btn btn-principal" href="https://github.com/Roma-69/Patagonia-Browser/releases/download/movil-v1.4.3/Patagonia-Android-1.4.3-Publicacion.apk">
+        <a class="btn btn-principal js-apk" href="https://github.com/Roma-69/Patagonia-Browser/releases/download/movil-v1.4.3/Patagonia-Android-1.4.3-Publicacion.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Descargar para Android
         </a>
@@ -223,7 +223,7 @@
           <li>Si Windows muestra «Windows protegió su PC», tocá <strong>Más información</strong> y después <strong>Ejecutar de todas formas</strong>.</li>
           <li>Se instala solo y busca actualizaciones por su cuenta.</li>
         </ol>
-        <a class="btn btn-secundario" href="https://github.com/Roma-69/Patagonia-Browser/releases/download/v1.4.3/Patagonia-Browser-Setup.exe">
+        <a class="btn btn-secundario js-exe" href="https://github.com/Roma-69/Patagonia-Browser/releases/download/v1.4.3/Patagonia-Browser-Setup.exe">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Descargar instalador (.exe)
         </a>
@@ -311,6 +311,40 @@
       }
       if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(m).then(listo, aMano); } else { aMano(); }
     });
+  })();
+</script>
+<script>
+  // Las descargas se actualizan solas: le pregunta a GitHub cuál es la última versión publicada.
+  // Si GitHub no contesta, quedan los links escritos en la página, que también funcionan.
+  (function(){
+    if(!window.fetch) return;
+    var base='https://github.com/Roma-69/Patagonia-Browser/releases/download/';
+    function mayor(a,b){ for(var i=0;i<3;i++){ if(a[i]!==b[i]) return a[i]>b[i]; } return false; }
+    function ultima(lista, tag, archivo){
+      var mejor=null;
+      lista.forEach(function(r){
+        var m=tag.exec(r.tag_name);
+        if(!m || r.draft || r.prerelease) return;
+        var v=[+m[1],+m[2],+m[3]];
+        // Solo cuenta si el archivo ya terminó de subirse.
+        var a=(r.assets||[]).filter(function(x){ return archivo.test(x.name) && x.state==='uploaded' && x.browser_download_url.indexOf(base)===0; })[0];
+        if(a && (!mejor || mayor(v,mejor.v))) mejor={v:v, url:a.browser_download_url};
+      });
+      return mejor;
+    }
+    fetch('https://api.github.com/repos/Roma-69/Patagonia-Browser/releases?per_page=30',{credentials:'omit',referrerPolicy:'no-referrer'})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(lista){
+        var pc=ultima(lista, /^v(\d+)\.(\d+)\.(\d+)$/, /^Patagonia-Browser-Setup\.exe$/);
+        var celu=ultima(lista, /^movil-v(\d+)\.(\d+)\.(\d+)$/, /^Patagonia-Android-.*-Publicacion\.apk$/);
+        if(pc) document.querySelector('.js-exe').href=pc.url;
+        if(celu) document.querySelector('.js-apk').href=celu.url;
+        if(pc && celu){
+          var p=pc.v.join('.'), c=celu.v.join('.');
+          document.querySelector('.js-version').textContent = p===c ? 'Versión '+p : 'Versión '+p+' en PC y '+c+' en Android';
+        }
+      })
+      .catch(function(){});
   })();
 </script>
 </body>
